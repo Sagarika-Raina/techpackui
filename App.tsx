@@ -1,57 +1,26 @@
 
-import React, { useState } from 'react';
-import { InputForm } from './components/InputForm.tsx';
-import { LoadingScreen } from './components/LoadingScreen.tsx';
-import { TechPackDisplay } from './components/TechPackDisplay.tsx';
-import { useGemini } from './hooks/useGemini.ts';
-import type { TechPack } from './types.ts';
-
-type View = 'form' | 'loading' | 'techpack';
+import React from 'react';
+import { TechPackProvider } from './context/TechPackContext.tsx';
+import Header from './components/Header.tsx';
+import Sidebar from './components/Sidebar.tsx';
+import MainContent from './components/MainContent.tsx';
+import { Toaster } from './components/ui/Toaster.tsx';
 
 export default function App() {
-  const [view, setView] = useState<View>('form');
-  const [techPackData, setTechPackData] = useState<TechPack | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const { generateTechPack, isLoading } = useGemini();
-
-  const handleGenerate = async (frontImage: string, backImage: string, prompt: string) => {
-    setView('loading');
-    setError(null);
-    try {
-      const data = await generateTechPack(frontImage, backImage, prompt);
-      if (data) {
-        setTechPackData(data);
-        setView('techpack');
-      } else {
-        throw new Error('Received empty data from AI. Please try refining your prompt.');
-      }
-    } catch (err) {
-      console.error(err);
-      setError(err instanceof Error ? err.message : 'An unknown error occurred.');
-      setView('form');
-    }
-  };
-
-  const handleCloseTechPack = () => {
-    setView('form');
-    setTechPackData(null);
-  };
-
-  const renderView = () => {
-    switch (view) {
-      case 'loading':
-        return <LoadingScreen />;
-      case 'techpack':
-        return techPackData && <TechPackDisplay initialData={techPackData} onClose={handleCloseTechPack} />;
-      case 'form':
-      default:
-        return <InputForm onGenerate={handleGenerate} error={error} />;
-    }
-  };
-
   return (
-    <div className="min-h-screen w-full">
-      {renderView()}
-    </div>
+    <TechPackProvider>
+      {/* Fix: Wrap the application in the Toaster to provide the toast context to all children */}
+      <Toaster>
+        <div className="flex h-screen font-sans">
+          <Sidebar />
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <Header />
+            <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-gray-50 dark:bg-gray-900/50">
+              <MainContent />
+            </main>
+          </div>
+        </div>
+      </Toaster>
+    </TechPackProvider>
   );
 }
